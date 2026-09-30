@@ -1,8 +1,16 @@
 <template>
-  <form @submit.prevent="handleSubmit" class="space-y-3">
+  <form class="space-y-3" @submit.prevent="handleSubmit">
     <div>
-      <label class="label">Name</label>
-      <input v-model="form.name" type="text" class="input" required placeholder="e.g. Banana" />
+      <label class="label" for="food-name">Name</label>
+      <input
+        id="food-name"
+        v-model="form.name"
+        type="text"
+        class="input"
+        required
+        maxlength="80"
+        placeholder="e.g. Banana"
+      />
     </div>
 
     <div>
@@ -11,35 +19,56 @@
         <img
           v-if="previewUrl"
           :src="previewUrl"
-          class="w-10 h-10 rounded-lg object-cover"
-          alt="Preview"
+          class="w-10 h-10 rounded-lg object-cover flex-shrink-0"
+          alt="Icon preview"
         />
-        <div v-else class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 text-xs">
-          No icon
+        <div
+          v-else
+          class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400 text-xs flex-shrink-0"
+        >
+          None
         </div>
+
         <label class="btn btn-secondary text-xs cursor-pointer">
           Choose image
-          <input type="file" accept="image/*" class="hidden" @change="handleFile" />
+          <input
+            ref="fileInput"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+            class="hidden"
+            @change="handleFile"
+          />
         </label>
+
+        <button
+          v-if="previewUrl"
+          type="button"
+          class="text-xs text-gray-500 dark:text-gray-400 hover:text-red-500 underline"
+          @click="removeIcon"
+        >
+          Remove
+        </button>
       </div>
+      <p class="text-xs text-gray-400 mt-1">PNG, JPEG, WebP, GIF or AVIF — up to 2 MB.</p>
     </div>
 
     <div>
-      <label class="label">Calorie type</label>
-      <select v-model="form.calorieType" class="input">
+      <label class="label" for="food-calorie-type">Calorie type</label>
+      <select id="food-calorie-type" v-model="form.calorieType" class="input">
         <option value="fixed">Fixed calories (e.g. a can of Coke)</option>
         <option value="per_gram">Calories per gram (e.g. chicken breast)</option>
       </select>
     </div>
 
     <div>
-      <label class="label">
+      <label class="label" for="food-calorie-value">
         {{ form.calorieType === 'fixed' ? 'Calories' : 'Calories per gram' }}
       </label>
       <input
+        id="food-calorie-value"
         v-model.number="form.calorieValue"
         type="number"
-        min="0.01"
+        :min="form.calorieType === 'fixed' ? 1 : 0.01"
         step="any"
         class="input"
         required
@@ -47,13 +76,13 @@
       />
     </div>
 
-    <div v-if="error" class="text-sm text-red-600 dark:text-red-400">{{ error }}</div>
+    <p v-if="error" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
 
     <div class="flex gap-2 pt-2">
-      <button type="submit" class="btn btn-primary flex-1" :disabled="loading">
-        {{ loading ? 'Saving…' : (food ? 'Update' : 'Add') }}
+      <button type="submit" class="btn btn-primary flex-1" :disabled="saving">
+        {{ saving ? 'Saving…' : food ? 'Update' : 'Add' }}
       </button>
-      <button type="button" @click="$emit('cancel')" class="btn btn-secondary">
+      <button type="button" class="btn btn-secondary" :disabled="saving" @click="$emit('cancel')">
         Cancel
       </button>
     </div>
@@ -61,87 +90,93 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
-import { useAuth } from '../composables/useAuth'
-import { uploadFoodIcon, deleteFoodIcon, extractStoragePath } from '../supabase/client'
+import { onBeforeUnmount, ref } from 'vue'
+import { validateIconFile } from '../supabase/client'
 
 const props = defineProps({
   food: { type: Object, default: null },
+  saving: { type: Boolean, default: false },
 })
 
-const { user } = useAuth()
 const emit = defineEmits(['save', 'cancel'])
 
-const calorieTypeMap = { fixed: 'calories', per_gram: 'calories_per_gram' }
-
-// Determine initial calorie type from existing food data
-const initialType = props.food
-  ? (props.food.calories ? 'fixed' : 'per_gram')
-  : 'fixed'
+const fileInput = ref(null)
+const error = ref('')
+const objectUrl = ref('')
 
 const form = ref({
-  name: props.food?.name || '',
-  calorieType: initialType,
-  calorieValue: props.food?.calories || props.food?.calories_per_gram || null,
+  name: props.food?.name ?? '',
+  calorieType: props.food ? (props.food.calories != null ? 'fixed' : 'per_gram') : 'fixed',
+  calorieValue: props.food?.calories ?? props.food?.calories_per_gram ?? null,
   iconFile: null,
-  iconUrl: props.food?.icon_url || null,
+  removeIcon: false,
 })
 
-const previewUrl = ref(props.food?.icon_url || null)
-const error = ref('')
-const loading = ref(false)
+const previewUrl = ref(props.food?.icon_url ?? '')
 
-// Store the old icon's storage path so we can delete it when replaced
-const oldIconPath = props.food?.icon_url ? extractStoragePath(props.food.icon_url) : null
-
-watch(() => form.value.iconFile, (file) => {
-  if (file) {
-    previewUrl.value = URL.createObjectURL(file)
-  } else if (props.food?.icon_url) {
-    previewUrl.value = props.food.icon_url
+function revokeObjectUrl() {
+  if (objectUrl.value) {
+    URL.revokeObjectURL(objectUrl.value)
+    objectUrl.value = ''
   }
-})
-
-function handleFile(e) {
-  const file = e.target.files[0]
-  if (file) form.value.iconFile = file
 }
 
-async function handleSubmit() {
-  error.value = ''
-  loading.value = true
+function handleFile(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
 
-  try {
-    if (!user.value) throw new Error('You must be signed in.')
-
-    let iconUrl = form.value.iconUrl
-
-    // Upload new icon if a file was selected
-    if (form.value.iconFile) {
-      // Delete old icon from storage if editing
-      if (oldIconPath) {
-        await deleteFoodIcon(oldIconPath)
-      }
-      const result = await uploadFoodIcon(form.value.iconFile, user.value.id)
-      iconUrl = result.publicUrl
-    }
-
-    const key = calorieTypeMap[form.value.calorieType]
-    const foodData = {
-      name: form.value.name,
-      icon_url: iconUrl,
-      [key]: form.value.calorieType === 'fixed'
-        ? Math.round(form.value.calorieValue)
-        : form.value.calorieValue,
-      [key === 'calories' ? 'calories_per_gram' : 'calories']: null,
-    }
-
-    emit('save', foodData)
-  } catch (e) {
-    error.value = e.message || 'Failed to save food'
-    console.error('FoodForm error:', e)
-  } finally {
-    loading.value = false
+  const problem = validateIconFile(file)
+  if (problem) {
+    error.value = problem
+    if (fileInput.value) fileInput.value.value = ''
+    return
   }
+
+  revokeObjectUrl()
+  objectUrl.value = URL.createObjectURL(file)
+  form.value.iconFile = file
+  form.value.removeIcon = false
+  previewUrl.value = objectUrl.value
+  error.value = ''
+}
+
+function removeIcon() {
+  revokeObjectUrl()
+  form.value.iconFile = null
+  form.value.removeIcon = true
+  previewUrl.value = ''
+  if (fileInput.value) fileInput.value.value = ''
+}
+
+onBeforeUnmount(revokeObjectUrl)
+
+function handleSubmit() {
+  error.value = ''
+
+  const name = form.value.name.trim()
+  if (!name) {
+    error.value = 'Give this food a name.'
+    return
+  }
+
+  const value = Number(form.value.calorieValue)
+  if (!Number.isFinite(value) || value <= 0) {
+    error.value = 'Enter a calorie value greater than 0.'
+    return
+  }
+
+  const isFixed = form.value.calorieType === 'fixed'
+  if (isFixed && value > 100000) {
+    error.value = 'That calorie value looks too large.'
+    return
+  }
+
+  emit('save', {
+    name,
+    calories: isFixed ? Math.round(value) : null,
+    calories_per_gram: isFixed ? null : value,
+    iconFile: form.value.iconFile,
+    removeIcon: form.value.removeIcon,
+  })
 }
 </script>

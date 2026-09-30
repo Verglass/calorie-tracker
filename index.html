@@ -1,12 +1,46 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="A personal calorie tracker: log foods, follow a daily goal and review any past day."
+    />
+    <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#030712" media="(prefers-color-scheme: dark)" />
     <title>Calorie Tracker</title>
+    <script>
+      // Runs before first paint so dark mode does not flash white on load.
+      // Kept in sync with src/composables/useTheme.js
+      ;(function () {
+        try {
+          var stored = localStorage.getItem('calorie-tracker-theme')
+          var dark =
+            stored === 'dark' ||
+            (stored !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var root = document.documentElement
+          root.classList.toggle('dark', !!dark)
+          root.style.colorScheme = dark ? 'dark' : 'light'
+        } catch (error) {
+          /* theme stays at its default */
+        }
+      })()
+    </script>
+    <style>
+      /* Paint the correct backdrop before the stylesheet arrives. */
+      html {
+        background: #f9fafb;
+      }
+      html.dark {
+        background: #030712;
+      }
+    </style>
   </head>
-  <body class="bg-gray-50 min-h-screen">
+  <body>
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
   </body>

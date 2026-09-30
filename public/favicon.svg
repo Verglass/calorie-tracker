@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Calorie Tracker">
+  <rect width="64" height="64" rx="14" fill="#065f46" />
+  <path
+    d="M32 10c0 0 16 14 16 26a16 16 0 1 1-32 0c0-12 16-26 16-26z"
+    fill="#ffffff"
+  />
+  <path d="M32 27c0 0 7.5 7 7.5 13a7.5 7.5 0 1 1-15 0c0-6 7.5-13 7.5-13z" fill="#059669" />
+</svg>

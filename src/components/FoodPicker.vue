@@ -1,49 +1,76 @@
 <template>
   <div class="card">
-    <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-4">Add Entry</h2>
-    <form @submit.prevent="handleSubmit" class="space-y-4">
-      <!-- Food selector with custom dropdown -->
+    <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-4">{{ heading }}</h2>
+
+    <form class="space-y-4" @submit.prevent="handleSubmit">
       <div>
-        <label class="label">Food</label>
-        <div class="relative" ref="pickerRef">
-          <!-- Trigger button -->
+        <label class="label" for="food-combobox">Food</label>
+
+        <div ref="wrapperRef" class="relative">
+          <input
+            id="food-combobox"
+            ref="inputRef"
+            v-model="query"
+            type="text"
+            class="input pr-9"
+            role="combobox"
+            aria-controls="food-listbox"
+            aria-autocomplete="list"
+            :aria-expanded="open ? 'true' : 'false'"
+            :aria-activedescendant="activeOptionId"
+            :disabled="disabled"
+            autocomplete="off"
+            placeholder="Search your foods…"
+            @focus="openDropdown"
+            @input="openDropdown"
+            @keydown.down.prevent="moveActive(1)"
+            @keydown.up.prevent="moveActive(-1)"
+            @keydown.enter.prevent="onEnter"
+            @keydown.esc="closeDropdown"
+            @keydown.tab="closeDropdown"
+          />
+
           <button
+            v-if="query"
             type="button"
-            @click="dropdownOpen = !dropdownOpen"
-            class="w-full flex items-center gap-3 px-4 py-3 border-2 rounded-xl text-sm bg-white dark:bg-gray-800 text-left transition-colors"
-            :class="[
-              dropdownOpen
-                ? 'border-emerald-500 ring-4 ring-emerald-500/20'
-                : selectedFood
-                  ? 'border-emerald-500/50 hover:border-emerald-500 text-gray-900 dark:text-gray-100'
-                  : 'border-gray-300 dark:border-gray-600 text-gray-400 hover:border-gray-400 dark:hover:border-gray-500'
-            ]"
+            class="absolute right-1.5 top-1/2 -translate-y-1/2 icon-btn"
+            aria-label="Clear search"
+            @click="clearQuery"
           >
-            <img
-              v-if="selectedFood?.icon_url"
-              :src="selectedFood.icon_url"
-              class="w-8 h-8 rounded-md object-cover flex-shrink-0"
-              alt=""
-            />
-            <div class="min-w-0 flex-1 truncate">
-              {{ selectedFood ? selectedFood.name : 'Select a food…' }}
-            </div>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400 flex-shrink-0 transition-transform duration-200" :class="{ 'rotate-180': dropdownOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
 
-          <!-- Dropdown panel -->
-          <div
-            v-if="dropdownOpen"
+          <ul
+            v-if="open"
+            id="food-listbox"
+            role="listbox"
+            aria-label="Foods"
             class="absolute z-40 mt-1 w-full max-h-64 overflow-auto border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl bg-white dark:bg-gray-800"
           >
-            <div
-              v-for="food in foods"
+            <li
+              v-for="(food, index) in matches"
+              :id="optionId(food)"
               :key="food.id"
-              @click="selectFood(food.id)"
-              class="flex items-center gap-3 px-3 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50 last:border-b-0"
-              :class="{ 'bg-emerald-50 dark:bg-emerald-900/20': food.id === form.foodId }"
+              role="option"
+              :aria-selected="index === activeIndex"
+              class="flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors border-b border-gray-100 dark:border-gray-700/50 last:border-b-0"
+              :class="
+                index === activeIndex
+                  ? 'bg-emerald-50 dark:bg-emerald-900/20'
+                  : 'hover:bg-gray-50 dark:hover:bg-gray-700'
+              "
+              @mouseenter="activeIndex = index"
+              @click="selectFood(food)"
             >
               <img
                 v-if="food.icon_url"
@@ -52,154 +79,302 @@
                 alt=""
               />
               <div class="min-w-0 flex-1">
-                <span class="text-sm text-gray-900 dark:text-gray-100 block truncate font-medium">{{ food.name }}</span>
-                <span class="text-xs text-gray-400">
-                  {{ food.calories ? food.calories + ' kcal' : food.calories_per_gram + ' kcal/g' }}
+                <span class="text-sm text-gray-900 dark:text-gray-100 block truncate font-medium">
+                  {{ food.name }}
                 </span>
+                <span class="text-xs text-gray-400">{{ foodCalorieLabel(food) }}</span>
               </div>
-            </div>
-            <div v-if="foods.length === 0" class="px-3 py-6 text-center text-sm text-gray-400">
-              No foods yet — add some in Foods tab
-            </div>
-          </div>
+              <span
+                v-if="food.is_archived"
+                class="text-[10px] uppercase tracking-wide text-gray-400"
+              >
+                archived
+              </span>
+            </li>
+
+            <li
+              v-if="matches.length === 0"
+              class="px-3 py-6 text-center text-sm text-gray-400"
+              role="presentation"
+            >
+              {{
+                foods.length === 0
+                  ? 'No foods yet — add some in the Foods tab.'
+                  : 'No foods match that search.'
+              }}
+            </li>
+          </ul>
+        </div>
+
+        <div v-if="selectedFood" class="mt-2 flex items-center gap-2">
+          <span class="chip">
+            <img
+              v-if="selectedFood.icon_url"
+              :src="selectedFood.icon_url"
+              class="w-4 h-4 rounded object-cover"
+              alt=""
+            />
+            {{ selectedFood.name }}
+            <button
+              type="button"
+              class="hover:text-red-500"
+              :aria-label="`Clear the selected food (${selectedFood.name})`"
+              @click="clearSelection"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-3 w-3"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </span>
         </div>
       </div>
 
-      <!-- Quantity / Weight inputs -->
-      <div v-if="selectedFood?.calories" class="grid grid-cols-2 gap-3">
+      <div v-if="selectedFood && isFixed" class="grid grid-cols-2 gap-3">
         <div>
-          <label class="label">Quantity</label>
+          <label class="label" for="entry-quantity">Quantity</label>
           <input
-            v-model.number="form.quantity"
+            id="entry-quantity"
+            v-model.number="quantity"
             type="number"
-            min="1"
             class="input"
+            min="1"
+            step="1"
             required
           />
         </div>
         <div class="flex items-end pb-2">
           <span class="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-            = {{ form.quantity * selectedFood.calories }} kcal
+            = {{ previewCalories }} kcal
           </span>
         </div>
       </div>
 
-      <div v-if="selectedFood?.calories_per_gram" class="grid grid-cols-2 gap-3">
+      <div v-else-if="selectedFood" class="grid grid-cols-2 gap-3">
         <div>
-          <label class="label">Weight (g)</label>
+          <label class="label" for="entry-weight">Weight (g)</label>
           <input
-            v-model.number="form.weightGrams"
+            id="entry-weight"
+            v-model.number="weightGrams"
             type="number"
-            min="1"
             class="input"
+            min="1"
+            step="1"
             required
           />
         </div>
         <div class="flex items-end pb-2">
           <span class="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-            = {{ Math.round(form.weightGrams * selectedFood.calories_per_gram) }} kcal
+            = {{ previewCalories }} kcal
           </span>
         </div>
       </div>
 
-      <div v-if="error" class="text-sm text-red-600 dark:text-red-400">{{ error }}</div>
+      <p v-if="error" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
+      <p v-else-if="disabled" class="text-sm text-gray-400">{{ disabledReason }}</p>
 
-      <button type="submit" class="btn btn-primary w-full text-base py-2.5" :disabled="loading">
-        {{ loading ? 'Adding…' : 'Add Entry' }}
+      <button
+        type="submit"
+        class="btn btn-primary w-full text-base py-2.5"
+        :disabled="loading || disabled || !selectedFood"
+      >
+        {{ loading ? 'Adding…' : buttonLabel }}
       </button>
     </form>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import { useAuth } from '../composables/useAuth'
-import { supabase } from '../supabase/client'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useFoods } from '../composables/useFoods'
+import { entryCalories, foodCalorieLabel } from '../lib/calories'
+import { errorMessage } from '../lib/errors'
 
-const { user } = useAuth()
-const foods = ref([])
+const props = defineProps({
+  /** Async command that persists the entry on this day. */
+  addEntry: { type: Function, required: true },
+  disabled: { type: Boolean, default: false },
+  disabledReason: { type: String, default: 'This day is not available right now.' },
+  heading: { type: String, default: 'Add entry' },
+  submitLabel: { type: String, default: 'Add entry' },
+})
+
+const { foods, load: loadFoods } = useFoods()
+
+const wrapperRef = ref(null)
+const inputRef = ref(null)
+
+const query = ref('')
+const open = ref(false)
+const activeIndex = ref(0)
+const selectedFoodId = ref('')
+const quantity = ref(1)
+const weightGrams = ref(100)
 const loading = ref(false)
 const error = ref('')
-const dropdownOpen = ref(false)
-const form = ref({
-  foodId: '',
-  quantity: 1,
-  weightGrams: 100,
+
+const MAX_RESULTS = 50
+
+const selectedFood = computed(
+  () => foods.value.find((food) => food.id === selectedFoodId.value) ?? null,
+)
+const isFixed = computed(() => selectedFood.value?.calories != null)
+
+const matches = computed(() => {
+  const needle = query.value.trim().toLowerCase()
+  const list = needle
+    ? foods.value.filter((food) => food.name.toLowerCase().includes(needle))
+    : foods.value
+  return list.slice(0, MAX_RESULTS)
 })
 
-const selectedFood = computed(() => foods.value.find(f => f.id === form.value.foodId))
+// Falls back to the first match so a shrinking list can never leave the
+// active index pointing at nothing.
+const activeMatch = computed(() => matches.value[activeIndex.value] ?? matches.value[0] ?? null)
 
-watch(() => form.value.foodId, () => {
-  form.value.quantity = 1
-  form.value.weightGrams = 100
+const activeOptionId = computed(() =>
+  open.value && activeMatch.value ? optionId(activeMatch.value) : undefined,
+)
+
+const previewCalories = computed(() =>
+  entryCalories({
+    quantity: quantity.value,
+    weight_grams: weightGrams.value,
+    foods: selectedFood.value,
+  }),
+)
+
+const buttonLabel = computed(() => props.submitLabel)
+
+function optionId(food) {
+  return `food-option-${food.id}`
+}
+
+function openDropdown() {
+  if (props.disabled) return
+  open.value = true
+  const selectedIndex = matches.value.findIndex((food) => food.id === selectedFoodId.value)
+  activeIndex.value = selectedIndex === -1 ? 0 : selectedIndex
+}
+
+function closeDropdown() {
+  open.value = false
+}
+
+function clearQuery() {
+  query.value = ''
+  inputRef.value?.focus()
+  openDropdown()
+}
+
+function clearSelection() {
+  selectedFoodId.value = ''
+  query.value = ''
+  error.value = ''
+  inputRef.value?.focus()
+}
+
+function selectFood(food) {
+  selectedFoodId.value = food.id
+  query.value = ''
+  open.value = false
+  error.value = ''
+  // Per-gram foods need a weight; fixed foods need a sensible quantity.
+  quantity.value = 1
+  weightGrams.value = 100
+  inputRef.value?.focus()
+}
+
+function moveActive(step) {
+  if (!open.value) {
+    openDropdown()
+    return
+  }
+  const count = matches.value.length
+  if (count === 0) return
+  activeIndex.value = (activeIndex.value + step + count) % count
+  nextTick(() => {
+    const element = document.getElementById(activeOptionId.value ?? '')
+    element?.scrollIntoView({ block: 'nearest' })
+  })
+}
+
+function onEnter() {
+  if (open.value && activeMatch.value) {
+    selectFood(activeMatch.value)
+    return
+  }
+  if (selectedFood.value) handleSubmit()
+}
+
+function handleClickOutside(event) {
+  if (!open.value || !wrapperRef.value) return
+  if (wrapperRef.value.contains(event.target)) return
+  open.value = false
+}
+
+// Switching foods resets the amount inputs.
+watch(selectedFoodId, () => {
+  quantity.value = 1
+  weightGrams.value = 100
 })
 
-function selectFood(id) {
-  form.value.foodId = id
-  dropdownOpen.value = false
-}
-
-// Close dropdown when clicking outside
-import { onBeforeUnmount } from 'vue'
-const pickerRef = ref(null)
-function handleClickOutside(e) {
-  if (!dropdownOpen.value || !pickerRef.value) return
-  if (pickerRef.value.contains(e.target)) return
-  dropdownOpen.value = false
-}
 onMounted(() => {
-  loadFoods()
+  loadFoods().catch(() => {
+    // `useFoods` records the message; the picker just shows an empty list.
+  })
   document.addEventListener('click', handleClickOutside)
 })
+
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
 })
 
-async function loadFoods() {
-  const { data, error: err } = await supabase
-    .from('foods')
-    .select('*')
-    .order('name', { ascending: true })
-  if (err) {
-    console.error('Failed to load foods:', err)
-    return
-  }
-  if (data) foods.value = data
-}
-
 async function handleSubmit() {
   error.value = ''
-  if (!user.value) {
-    error.value = 'You must be signed in.'
+  const food = selectedFood.value
+
+  if (!food) {
+    error.value = 'Pick a food first.'
     return
   }
-  loading.value = true
+  if (props.disabled) return
 
-  try {
-    const today = new Date().toISOString().split('T')[0]
-    const food = selectedFood.value
-
-    const entry = {
-      user_id: user.value.id,
-      food_id: form.value.foodId,
-      date: today,
-      quantity: food.calories ? form.value.quantity : 1,
-      weight_grams: food.calories_per_gram ? form.value.weightGrams : null,
+  const payload = { foodId: food.id }
+  if (food.calories != null) {
+    const nextQuantity = Number(quantity.value)
+    if (!Number.isInteger(nextQuantity) || nextQuantity < 1) {
+      error.value = 'Quantity must be a whole number of at least 1.'
+      return
     }
+    payload.quantity = nextQuantity
+    payload.weightGrams = null
+  } else {
+    const nextWeight = Number(weightGrams.value)
+    if (!Number.isFinite(nextWeight) || nextWeight <= 0) {
+      error.value = 'Enter a weight in grams greater than 0.'
+      return
+    }
+    payload.quantity = 1
+    payload.weightGrams = Math.round(nextWeight)
+  }
 
-    const { error: err } = await supabase.from('entries').insert(entry)
-
-    if (err) throw err
-
-    // Reset form
-    form.value.foodId = ''
-    form.value.quantity = 1
-    form.value.weightGrams = 100
-    // Refresh lists
-    window.dispatchEvent(new CustomEvent('entry-added'))
+  loading.value = true
+  try {
+    await props.addEntry(payload)
+    // Keep the food selected so logging several portions is quick.
+    quantity.value = 1
+    weightGrams.value = 100
+    query.value = ''
   } catch (e) {
-    error.value = e.message || 'Failed to add entry'
-    console.error('FoodPicker error:', e)
+    error.value = errorMessage(e, 'Failed to add the entry.')
   } finally {
     loading.value = false
   }

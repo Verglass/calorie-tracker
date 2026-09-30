@@ -1,7 +1,7 @@
 {
   "name": "Local AI Agent Sandbox",
   "image": "mcr.microsoft.com/devcontainers/typescript-node:22",
-  
+
   // 1. Pass environment variables pointing to LM Studio on host
   "remoteEnv": {
     "OPENAI_API_BASE": "http://host.docker.internal:1234/v1",
@@ -14,9 +14,7 @@
   // 3. Recommended VS Code extensions to auto-install inside the container
   "customizations": {
     "vscode": {
-      "extensions": [
-        "esbenp.prettier-vscode"
-      ],
+      "extensions": ["esbenp.prettier-vscode"],
       "settings": {
         "terminal.integrated.defaultProfile.linux": "bash"
       }
