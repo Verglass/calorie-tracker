@@ -3,13 +3,13 @@
     <Transition name="modal">
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/50 backdrop-blur-sm"
         @click.self="onBackdropClick"
         @keydown="onKeydown"
       >
         <div
           ref="panel"
-          class="card w-full shadow-xl max-h-[90vh] overflow-y-auto"
+          class="card w-full shadow-xl max-h-[90vh] overflow-y-auto rounded-b-none sm:rounded-b-2xl pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-5"
           :class="panelClass"
           role="dialog"
           aria-modal="true"
@@ -141,8 +141,8 @@ onBeforeUnmount(() => {
 .modal-enter-active > div,
 .modal-leave-active > div {
   transition:
-    transform 150ms ease,
-    opacity 150ms ease;
+    transform 200ms ease,
+    opacity 200ms ease;
 }
 
 .modal-enter-from,
@@ -152,8 +152,15 @@ onBeforeUnmount(() => {
 
 .modal-enter-from > div,
 .modal-leave-to > div {
-  transform: scale(0.96);
+  transform: translateY(2rem);
   opacity: 0;
+}
+
+@media (min-width: 640px) {
+  .modal-enter-from > div,
+  .modal-leave-to > div {
+    transform: scale(0.96);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

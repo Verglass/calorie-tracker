@@ -1,8 +1,8 @@
 <template>
   <div class="card">
     <div class="flex items-center justify-between gap-3 mb-3">
-      <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ title }}</h2>
-      <span v-if="entries.length > 0" class="text-xs text-gray-400">
+      <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ title }}</h2>
+      <span v-if="entries.length > 0" class="text-xs text-gray-500 dark:text-gray-400">
         {{ entries.length }} {{ entries.length === 1 ? 'item' : 'items' }}
       </span>
     </div>
@@ -13,12 +13,12 @@
 
     <p
       v-else-if="entries.length === 0"
-      class="text-center py-8 text-sm text-gray-400 dark:text-gray-500"
+      class="text-center py-8 text-sm text-gray-500 dark:text-gray-400"
     >
       {{ emptyMessage }}
     </p>
 
-    <ul v-else class="space-y-2">
+    <ul v-else class="-mx-2 space-y-0.5">
       <EntryRow
         v-for="entry in entries"
         :key="entry.id"

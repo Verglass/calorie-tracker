@@ -1,57 +1,77 @@
 <template>
   <div class="card">
-    <div class="flex items-center justify-between gap-3 mb-3">
-      <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400">
-        {{ relativeLabel }}
-      </h2>
-      <button type="button" class="chip focus-ring" @click="openEditor">
-        Goal: {{ goal }} kcal
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          class="h-3 w-3"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path
+    <div v-if="!loaded" class="flex items-center gap-5 h-32">
+      <div class="skeleton h-28 w-28 rounded-full" />
+      <div class="skeleton h-9 w-32" />
+    </div>
+
+    <div v-else class="flex items-center gap-5">
+      <!-- Progress ring: total in the middle, fills toward the goal -->
+      <div class="relative h-28 w-28 sm:h-32 sm:w-32 flex-shrink-0">
+        <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90" aria-hidden="true">
+          <circle
+            cx="60"
+            cy="60"
+            :r="RADIUS"
+            fill="none"
+            stroke-width="10"
+            class="stroke-gray-100 dark:stroke-gray-800"
+          />
+          <circle
+            cx="60"
+            cy="60"
+            :r="RADIUS"
+            fill="none"
+            stroke-width="10"
             stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+            stroke="currentColor"
+            class="transition-[stroke-dashoffset] duration-700 ease-out"
+            :class="status.ringClass"
+            :stroke-dasharray="CIRCUMFERENCE"
+            :stroke-dashoffset="ringOffset"
           />
         </svg>
-      </button>
-    </div>
-
-    <div v-if="!loaded" class="h-24 flex items-center">
-      <div class="skeleton h-9 w-40" />
-    </div>
-
-    <template v-else>
-      <div class="flex items-end gap-3 flex-wrap">
-        <div>
-          <span class="text-4xl font-bold text-gray-900 dark:text-gray-100">{{ total }}</span>
-          <span class="text-sm text-gray-500 dark:text-gray-400 ml-1">/ {{ goal }} kcal</span>
-        </div>
-        <div class="text-sm mb-1.5 font-medium" :class="status.textClass" aria-live="polite">
-          {{ remaining >= 0 ? `${remaining} remaining` : `${Math.abs(remaining)} over` }}
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <span
+            class="text-2xl sm:text-3xl font-bold tabular-nums text-gray-900 dark:text-gray-100"
+          >
+            {{ total }}
+          </span>
+          <span class="text-[11px] text-gray-500 dark:text-gray-400">kcal eaten</span>
         </div>
       </div>
 
-      <div class="mt-4 h-3 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
-        <div
-          class="h-full rounded-full transition-all duration-500 ease-out"
-          :class="status.barClass"
-          :style="{ width: `${Math.min(status.ratio * 100, 100)}%` }"
-        />
+      <div class="min-w-0 flex-1 space-y-1.5">
+        <p class="text-sm font-medium" :class="status.textClass" aria-live="polite">
+          <span class="block text-3xl font-bold tabular-nums leading-none">{{
+            Math.abs(remaining)
+          }}</span>
+          {{ remaining >= 0 ? 'remaining' : 'over' }}
+        </p>
+        <p class="text-xs" :class="status.textClass">
+          {{ status.label
+          }}<span class="text-gray-500 dark:text-gray-400"> · {{ statusPercent }}% of goal</span>
+        </p>
+        <button type="button" class="chip focus-ring" @click="openEditor">
+          Goal: {{ goal }} kcal
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-3 w-3"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+            />
+          </svg>
+        </button>
       </div>
-
-      <p class="mt-2 text-xs" :class="status.textClass">
-        {{ status.label
-        }}<span class="text-gray-400 dark:text-gray-500"> · {{ statusPercent }}% of goal</span>
-      </p>
-    </template>
+    </div>
 
     <AppModal :open="showEditor" :title="editorTitle" @close="closeEditor">
       <form @submit.prevent="submit">
@@ -111,7 +131,7 @@
 import { computed, ref, watch } from 'vue'
 import AppModal from './AppModal.vue'
 import { GOAL_MAX, GOAL_MIN, dayStatus, isValidGoal } from '../lib/calories'
-import { formatFullDay, relativeDayLabel } from '../lib/date'
+import { formatFullDay } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 
 const props = defineProps({
@@ -139,7 +159,10 @@ const formError = ref('')
 const status = computed(() => dayStatus(props.total, props.goal))
 const statusPercent = computed(() => Math.round(status.value.ratio * 100))
 const remaining = computed(() => props.goal - props.total)
-const relativeLabel = computed(() => relativeDayLabel(props.date, props.today))
+
+const RADIUS = 52
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
+const ringOffset = computed(() => CIRCUMFERENCE * (1 - Math.min(status.value.ratio, 1)))
 const formattedDate = computed(() => formatFullDay(props.date, props.today))
 const editorTitle = computed(() =>
   props.isToday ? 'Default daily goal' : `Goal for ${formattedDate.value}`,

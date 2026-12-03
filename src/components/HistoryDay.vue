@@ -1,7 +1,7 @@
 <template>
   <router-link
     :to="{ name: 'Day', params: { date: day.date } }"
-    class="card flex items-center justify-between gap-3 p-4 hover:shadow-md transition-shadow focus-ring"
+    class="card flex items-center justify-between gap-3 p-3 sm:p-4 hover:shadow-md active:bg-gray-50 dark:active:bg-gray-800/60 transition focus-ring"
     :class="status.borderClass"
   >
     <div class="flex items-center gap-3 min-w-0">
@@ -10,7 +10,7 @@
         <span class="text-sm font-medium text-gray-900 dark:text-gray-100">
           {{ formattedDate }}
         </span>
-        <span class="text-xs text-gray-400 ml-2">{{ weekday }}</span>
+        <span class="text-xs text-gray-500 dark:text-gray-400 ml-2">{{ weekday }}</span>
         <span class="block text-xs font-medium" :class="status.textClass">{{ status.label }}</span>
       </div>
     </div>
@@ -20,13 +20,15 @@
         <span class="text-sm font-bold tabular-nums" :class="status.textClass">
           {{ Math.round(Number(day.total_calories) || 0) }}
         </span>
-        <span class="text-xs text-gray-400"> / {{ day.daily_goal }} kcal</span>
-        <span v-if="entryCountLabel" class="block text-[11px] text-gray-400">
+        <span class="text-xs text-gray-500 dark:text-gray-400"> / {{ day.daily_goal }}</span>
+        <span v-if="entryCountLabel" class="block text-[11px] text-gray-500 dark:text-gray-400">
           {{ entryCountLabel }}
         </span>
       </div>
 
-      <div class="w-16 h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+      <div
+        class="hidden sm:block w-16 h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden"
+      >
         <div
           class="h-full rounded-full transition-all duration-300"
           :class="status.barClass"

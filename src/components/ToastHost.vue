@@ -1,6 +1,6 @@
 <template>
   <div
-    class="fixed z-[60] bottom-4 left-1/2 -translate-x-1/2 w-[min(22rem,calc(100vw-2rem))] sm:left-auto sm:right-4 sm:translate-x-0 sm:w-96 flex flex-col gap-2 pointer-events-none"
+    class="fixed z-[60] bottom-[calc(5rem+env(safe-area-inset-bottom))] sm:bottom-4 left-1/2 -translate-x-1/2 w-[min(22rem,calc(100vw-2rem))] sm:left-auto sm:right-4 sm:translate-x-0 sm:w-96 flex flex-col gap-2 pointer-events-none"
     aria-live="polite"
     aria-label="Notifications"
   >

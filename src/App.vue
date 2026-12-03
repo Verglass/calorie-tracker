@@ -2,7 +2,7 @@
   <div class="min-h-screen">
     <template v-if="isAuthenticated">
       <AppHeader />
-      <main class="max-w-3xl mx-auto px-4 py-6 pb-24">
+      <main class="max-w-3xl mx-auto px-4 pt-4 sm:pt-6 pb-28 sm:pb-12">
         <router-view />
       </main>
     </template>

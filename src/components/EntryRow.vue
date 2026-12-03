@@ -1,19 +1,23 @@
 <template>
-  <li class="rounded-lg bg-gray-50 dark:bg-gray-800/50">
-    <form v-if="editing" class="p-3 space-y-3" @submit.prevent="save">
+  <li>
+    <form
+      v-if="editing"
+      class="p-3 space-y-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 ring-1 ring-emerald-500/40"
+      @submit.prevent="save"
+    >
       <div class="flex items-center gap-3">
-        <img
-          v-if="food?.icon_url"
-          :src="food.icon_url"
-          class="w-9 h-9 rounded-lg object-cover flex-shrink-0"
-          alt=""
-        />
+        <FoodIcon :food="food" />
         <div class="min-w-0">
           <p class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
             {{ food?.name }}
           </p>
-          <p class="text-xs text-gray-400">{{ foodCalorieLabel(food) }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">{{ foodCalorieLabel(food) }}</p>
         </div>
+        <p
+          class="ml-auto text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums"
+        >
+          {{ previewCalories }} kcal
+        </p>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
@@ -23,6 +27,7 @@
             :id="`entry-qty-${entry.id}`"
             v-model.number="quantity"
             type="number"
+            inputmode="numeric"
             class="input"
             min="1"
             step="1"
@@ -35,6 +40,7 @@
             :id="`entry-weight-${entry.id}`"
             v-model.number="weightGrams"
             type="number"
+            inputmode="numeric"
             class="input"
             min="1"
             step="1"
@@ -55,139 +61,93 @@
         </div>
       </div>
 
-      <p class="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-        = {{ previewCalories }} kcal
-      </p>
-
       <p v-if="formError" class="text-sm text-red-600 dark:text-red-400" role="alert">
         {{ formError }}
       </p>
 
       <div class="flex gap-2">
-        <button type="submit" class="btn btn-primary" :disabled="saving">
+        <button type="submit" class="btn btn-primary flex-1" :disabled="busy">
           {{ saving ? 'Saving…' : 'Save' }}
         </button>
         <button type="button" class="btn btn-secondary" @click="cancel">Cancel</button>
       </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button
+          v-if="!isToday"
+          type="button"
+          class="btn px-2 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
+          :disabled="busy"
+          @click="duplicate"
+        >
+          Copy to today
+        </button>
+        <button
+          type="button"
+          class="btn px-2 ml-auto text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+          :disabled="busy"
+          @click="remove"
+        >
+          Remove entry
+        </button>
+      </div>
     </form>
 
-    <div v-else class="flex items-center justify-between gap-3 py-3 px-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <img
-          v-if="food?.icon_url"
-          :src="food.icon_url"
-          class="w-9 h-9 rounded-lg object-cover flex-shrink-0"
-          alt=""
-        />
-        <div class="min-w-0">
-          <span class="text-sm text-gray-900 dark:text-gray-100 block truncate font-medium">
-            {{ food?.name }}
-          </span>
-          <span class="text-xs text-gray-400 flex items-center gap-2 flex-wrap">
-            <span v-if="amountLabel">{{ amountLabel }}</span>
-            <span
-              v-if="missingWeight"
-              class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
-            >
-              needs a weight
-            </span>
-            <span v-else-if="wasEdited" class="text-gray-300 dark:text-gray-600">edited</span>
-          </span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1 flex-shrink-0">
-        <span class="text-sm font-semibold text-gray-700 dark:text-gray-300 tabular-nums">
-          {{ calories }} kcal
+    <component
+      :is="editable ? 'button' : 'div'"
+      v-else
+      :type="editable ? 'button' : undefined"
+      class="w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition-colors focus-ring"
+      :class="
+        editable
+          ? 'hover:bg-gray-50 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800'
+          : ''
+      "
+      :aria-label="editable ? `Edit ${food?.name}, ${calories} kcal` : undefined"
+      @click="editable && startEdit()"
+    >
+      <FoodIcon :food="food" />
+      <div class="min-w-0 flex-1">
+        <span class="text-sm text-gray-900 dark:text-gray-100 block truncate font-medium">
+          {{ food?.name }}
         </span>
-
-        <template v-if="editable">
-          <button
-            type="button"
-            class="icon-btn hover:text-emerald-600 dark:hover:text-emerald-400"
-            :aria-label="`Edit ${food?.name}`"
-            title="Edit"
-            @click="startEdit"
+        <span class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-2 flex-wrap">
+          <span v-if="amountLabel">{{ amountLabel }}</span>
+          <span
+            v-if="missingWeight"
+            class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-              />
-            </svg>
-          </button>
-
-          <button
-            v-if="!isToday"
-            type="button"
-            class="icon-btn hover:text-emerald-600 dark:hover:text-emerald-400"
-            aria-label="Add a copy of this entry to today"
-            title="Duplicate to today"
-            :disabled="duplicating"
-            @click="duplicate"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-          </button>
-
-          <button
-            type="button"
-            class="icon-btn hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-            :aria-label="`Remove ${food?.name}`"
-            title="Remove"
-            :disabled="removing"
-            @click="remove"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-              />
-            </svg>
-          </button>
-        </template>
+            needs a weight
+          </span>
+        </span>
       </div>
-    </div>
+      <span
+        class="text-sm font-semibold text-gray-700 dark:text-gray-300 tabular-nums flex-shrink-0"
+      >
+        {{ calories }} kcal
+      </span>
+      <svg
+        v-if="editable"
+        xmlns="http://www.w3.org/2000/svg"
+        class="h-4 w-4 text-gray-300 dark:text-gray-600 flex-shrink-0"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+      </svg>
+    </component>
   </li>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
+import FoodIcon from './FoodIcon.vue'
 import { entryAmountLabel, entryCalories, foodCalorieLabel, isMissingWeight } from '../lib/calories'
 import { formatDay, isFuture, isValidISODate } from '../lib/date'
 import { errorMessage } from '../lib/errors'
-import { useConfirm } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 
 const props = defineProps({
@@ -202,7 +162,6 @@ const props = defineProps({
 })
 
 const toast = useToast()
-const { confirm } = useConfirm()
 
 const editing = ref(false)
 const saving = ref(false)
@@ -219,11 +178,7 @@ const isFixed = computed(() => food.value?.calories != null)
 const calories = computed(() => entryCalories(props.entry))
 const amountLabel = computed(() => entryAmountLabel(props.entry))
 const missingWeight = computed(() => isMissingWeight(props.entry))
-const wasEdited = computed(
-  () =>
-    Boolean(props.entry.updated_at && props.entry.created_at) &&
-    props.entry.updated_at !== props.entry.created_at,
-)
+const busy = computed(() => saving.value || removing.value || duplicating.value)
 
 const previewCalories = computed(() =>
   entryCalories({
@@ -289,19 +244,12 @@ async function save() {
   }
 }
 
+// No "are you sure?" step: the toast offers Undo instead.
 async function remove() {
-  const confirmed = await confirm({
-    title: 'Remove this entry?',
-    message: `${food.value?.name ?? 'This entry'} will be removed from ${formatDay(props.entry.date, props.today)}.`,
-    confirmLabel: 'Remove',
-    destructive: true,
-  })
-  if (!confirmed) return
-
   removing.value = true
   try {
     const removed = await props.removeEntry(props.entry.id)
-    toast.info('Entry removed.', {
+    toast.info(`${food.value?.name ?? 'Entry'} removed.`, {
       actionLabel: 'Undo',
       onAction: async () => {
         try {
@@ -323,6 +271,7 @@ async function duplicate() {
   duplicating.value = true
   try {
     await props.duplicateToToday(props.entry)
+    editing.value = false
     toast.success(`${food.value?.name ?? 'Entry'} added to today.`)
   } catch (error) {
     toast.error(errorMessage(error, 'Could not add this to today.'))

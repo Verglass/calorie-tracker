@@ -1,9 +1,10 @@
 <template>
   <div
-    class="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900"
+    class="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-950 dark:to-gray-900"
   >
     <div class="w-full max-w-sm card shadow-lg">
       <div class="text-center mb-6">
+        <img :src="logoUrl" class="h-12 w-12 mx-auto mb-3" alt="" />
         <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Welcome back</h1>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Sign in to your Calorie Tracker</p>
       </div>
@@ -61,6 +62,7 @@ const email = ref('')
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
+const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
 /** Only allow same-origin relative paths, never an absolute URL. */
 function safeRedirect() {

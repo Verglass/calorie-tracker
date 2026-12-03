@@ -1,24 +1,12 @@
 <template>
   <div class="card flex items-center gap-3 p-3" :class="{ 'opacity-70': food.is_archived }">
-    <img
-      v-if="food.icon_url"
-      :src="food.icon_url"
-      class="w-12 h-12 rounded-xl object-cover flex-shrink-0"
-      alt=""
-    />
-    <div
-      v-else
-      class="w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-300 dark:text-gray-600 text-xs flex-shrink-0"
-      aria-hidden="true"
-    >
-      —
-    </div>
+    <FoodIcon :food="food" size-class="w-12 h-12 text-base" />
 
     <div class="min-w-0 flex-1">
       <span class="text-sm font-semibold text-gray-900 dark:text-gray-100 block truncate">
         {{ food.name }}
       </span>
-      <span class="text-xs text-gray-400 flex items-center gap-2">
+      <span class="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-2">
         {{ calorieLabel }}
         <span
           v-if="food.is_archived"
@@ -134,6 +122,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import FoodIcon from './FoodIcon.vue'
 import { foodCalorieLabel } from '../lib/calories'
 
 const props = defineProps({

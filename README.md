@@ -11,7 +11,8 @@ A personal calorie tracking web app built with Vue 3, Tailwind CSS, and Supabase
 - **Per-day goals** — each day keeps the goal that applied at the time; History never re-labels itself
 - **History** — 30/90/365-day ranges with color-coded status, averages, and per-day detail
 - **Dark mode** — auto-detects system preference, manual toggle, no flash on load
-- **Responsive + accessible** — keyboard-navigable food combobox, focus-trapped modals, toasts, undo
+- **Mobile-first** — bottom tab bar, bottom-sheet dialogs, 16px inputs (no iOS zoom), installable to the home screen
+- **Accessible** — keyboard-navigable food combobox, focus-trapped modals, toasts, undo
 - **Tested** — Vitest unit tests for the date, calorie, and day-state logic
 
 ## Quick Start
@@ -204,7 +205,10 @@ or `function_search_path_mutable` findings.
 `npm run build` emits static files to `dist/`. Upload that folder to any static
 host (GitHub Pages, Netlify, Cloudflare Pages, Vercel). The app uses hash URLs
 (`/#/day/2026-12-02`) and relative asset paths, so it needs no rewrite rules and
-works from a sub-path. If the host builds for you, set `VITE_SUPABASE_URL` and
+works from a sub-path.
+
+On a phone, use **Add to Home Screen** (Safari share menu / Chrome menu): the
+included web manifest and icons make it open full-screen like an app. If the host builds for you, set `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_ANON_KEY` in its build environment; never put the
 `service_role` key there.
 

@@ -30,13 +30,13 @@
       <input
         v-model="search"
         type="search"
-        class="input flex-1 basis-40"
+        class="input flex-1 min-w-0 basis-40"
         placeholder="Search foods…"
         aria-label="Search foods"
       />
       <select v-model="sort" class="input w-auto" aria-label="Sort foods">
         <option value="name">Name</option>
-        <option value="recent">Recently added</option>
+        <option value="recent">Newest</option>
       </select>
       <label v-if="archivedFoods.length > 0" class="chip cursor-pointer select-none">
         <input v-model="showArchived" type="checkbox" class="rounded" />

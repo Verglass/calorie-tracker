@@ -34,15 +34,15 @@
     <div v-if="stats" class="grid grid-cols-3 gap-3 mb-4">
       <div class="card p-3 text-center">
         <p class="text-xl font-bold text-gray-900 dark:text-gray-100">{{ stats.average }}</p>
-        <p class="text-xs text-gray-400">avg kcal</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">avg kcal</p>
       </div>
       <div class="card p-3 text-center">
         <p class="text-xl font-bold text-gray-900 dark:text-gray-100">{{ stats.daysLogged }}</p>
-        <p class="text-xs text-gray-400">of {{ stats.range }} days logged</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">of {{ stats.range }} days logged</p>
       </div>
       <div class="card p-3 text-center">
         <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400">{{ stats.onTarget }}</p>
-        <p class="text-xs text-gray-400">on target</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">on target</p>
       </div>
     </div>
 

@@ -20,6 +20,7 @@ const STATUS_CLASSES = {
     textClass: 'text-gray-700 dark:text-gray-300',
     dotClass: 'bg-gray-300 dark:bg-gray-600',
     barClass: 'bg-gray-400 dark:bg-gray-500',
+    ringClass: 'text-emerald-400 dark:text-emerald-500',
     badgeClass: 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300',
   },
   onTarget: {
@@ -29,6 +30,7 @@ const STATUS_CLASSES = {
     textClass: 'text-emerald-600 dark:text-emerald-400',
     dotClass: 'bg-emerald-500',
     barClass: 'bg-emerald-500',
+    ringClass: 'text-emerald-600 dark:text-emerald-400',
     badgeClass: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400',
   },
   over: {
@@ -38,6 +40,7 @@ const STATUS_CLASSES = {
     textClass: 'text-red-500',
     dotClass: 'bg-red-500',
     barClass: 'bg-red-500',
+    ringClass: 'text-red-500',
     badgeClass: 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400',
   },
 }

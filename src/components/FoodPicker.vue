@@ -1,10 +1,10 @@
 <template>
   <div class="card">
-    <h2 class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-4">{{ heading }}</h2>
+    <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">{{ heading }}</h2>
 
-    <form class="space-y-4" @submit.prevent="handleSubmit">
+    <form class="space-y-3" @submit.prevent="handleSubmit">
       <div>
-        <label class="label" for="food-combobox">Food</label>
+        <label class="sr-only" for="food-combobox">Food</label>
 
         <div ref="wrapperRef" class="relative">
           <input
@@ -12,7 +12,7 @@
             ref="inputRef"
             v-model="query"
             type="text"
-            class="input pr-9"
+            class="input pr-11 sm:pr-9"
             role="combobox"
             aria-controls="food-listbox"
             aria-autocomplete="list"
@@ -72,17 +72,14 @@
               @mouseenter="activeIndex = index"
               @click="selectFood(food)"
             >
-              <img
-                v-if="food.icon_url"
-                :src="food.icon_url"
-                class="w-9 h-9 rounded-lg object-cover flex-shrink-0"
-                alt=""
-              />
+              <FoodIcon :food="food" size-class="w-9 h-9 text-sm" />
               <div class="min-w-0 flex-1">
                 <span class="text-sm text-gray-900 dark:text-gray-100 block truncate font-medium">
                   {{ food.name }}
                 </span>
-                <span class="text-xs text-gray-400">{{ foodCalorieLabel(food) }}</span>
+                <span class="text-xs text-gray-500 dark:text-gray-400">{{
+                  foodCalorieLabel(food)
+                }}</span>
               </div>
               <span
                 v-if="food.is_archived"
@@ -108,16 +105,11 @@
 
         <div v-if="selectedFood" class="mt-2 flex items-center gap-2">
           <span class="chip">
-            <img
-              v-if="selectedFood.icon_url"
-              :src="selectedFood.icon_url"
-              class="w-4 h-4 rounded object-cover"
-              alt=""
-            />
+            <FoodIcon :food="selectedFood" size-class="w-5 h-5 text-[10px] !rounded-md" />
             {{ selectedFood.name }}
             <button
               type="button"
-              class="hover:text-red-500"
+              class="-mr-1 p-1 hover:text-red-500"
               :aria-label="`Clear the selected food (${selectedFood.name})`"
               @click="clearSelection"
             >
@@ -137,44 +129,61 @@
         </div>
       </div>
 
-      <div v-if="selectedFood && isFixed" class="grid grid-cols-2 gap-3">
-        <div>
+      <div v-if="selectedFood" class="flex items-end gap-3">
+        <div v-if="isFixed" class="flex-1">
           <label class="label" for="entry-quantity">Quantity</label>
-          <input
-            id="entry-quantity"
-            v-model.number="quantity"
-            type="number"
-            class="input"
-            min="1"
-            step="1"
-            required
-          />
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="btn btn-secondary px-0 w-11 text-lg"
+              aria-label="One less"
+              :disabled="quantity <= 1"
+              @click="quantity = Math.max(1, (Number(quantity) || 1) - 1)"
+            >
+              −
+            </button>
+            <input
+              id="entry-quantity"
+              ref="amountRef"
+              v-model.number="quantity"
+              type="number"
+              inputmode="numeric"
+              enterkeyhint="done"
+              class="input text-center"
+              min="1"
+              step="1"
+              required
+            />
+            <button
+              type="button"
+              class="btn btn-secondary px-0 w-11 text-lg"
+              aria-label="One more"
+              @click="quantity = (Number(quantity) || 0) + 1"
+            >
+              +
+            </button>
+          </div>
         </div>
-        <div class="flex items-end pb-2">
-          <span class="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-            = {{ previewCalories }} kcal
-          </span>
-        </div>
-      </div>
-
-      <div v-else-if="selectedFood" class="grid grid-cols-2 gap-3">
-        <div>
+        <div v-else class="flex-1">
           <label class="label" for="entry-weight">Weight (g)</label>
           <input
             id="entry-weight"
+            ref="amountRef"
             v-model.number="weightGrams"
             type="number"
+            inputmode="numeric"
+            enterkeyhint="done"
             class="input"
             min="1"
             step="1"
             required
           />
         </div>
-        <div class="flex items-end pb-2">
-          <span class="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-            = {{ previewCalories }} kcal
-          </span>
-        </div>
+        <p
+          class="pb-2.5 sm:pb-2 text-base font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap"
+        >
+          = {{ previewCalories }} kcal
+        </p>
       </div>
 
       <p v-if="error" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
@@ -193,6 +202,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import FoodIcon from './FoodIcon.vue'
 import { useFoods } from '../composables/useFoods'
 import { entryCalories, foodCalorieLabel } from '../lib/calories'
 import { errorMessage } from '../lib/errors'
@@ -210,6 +220,7 @@ const { foods, load: loadFoods } = useFoods()
 
 const wrapperRef = ref(null)
 const inputRef = ref(null)
+const amountRef = ref(null)
 
 const query = ref('')
 const open = ref(false)
@@ -289,7 +300,11 @@ function selectFood(food) {
   // Per-gram foods need a weight; fixed foods need a sensible quantity.
   quantity.value = 1
   weightGrams.value = 100
-  inputRef.value?.focus()
+  // Straight to the amount, with its value selected so typing replaces it.
+  nextTick(() => {
+    amountRef.value?.focus()
+    amountRef.value?.select()
+  })
 }
 
 function moveActive(step) {

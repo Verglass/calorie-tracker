@@ -1,69 +1,75 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4">
     <!-- Date navigation -->
-    <div class="card p-3">
-      <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1">
+      <button
+        type="button"
+        class="icon-btn flex-shrink-0"
+        :disabled="!previousDate"
+        aria-label="Previous day"
+        @click="goTo(previousDate)"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-5 w-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
+      <div class="relative flex-1 min-w-0 text-center">
         <button
           type="button"
-          class="icon-btn flex-shrink-0"
-          :disabled="!previousDate"
-          aria-label="Previous day"
-          @click="goTo(previousDate)"
+          class="w-full px-2 py-1 rounded-xl focus-ring hover:bg-white/60 dark:hover:bg-gray-900/60"
+          aria-label="Choose a date"
+          @click="openDatePicker"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
+          <span class="block text-lg font-semibold text-gray-900 dark:text-gray-100 truncate">
+            {{ relativeLabel }}
+          </span>
+          <span class="block text-xs text-gray-500 dark:text-gray-400">{{ subLabel }}</span>
         </button>
-
-        <label class="sr-only" for="day-picker">Date</label>
+        <!-- Native picker, opened by the button above -->
         <input
-          id="day-picker"
+          ref="dateInput"
           type="date"
-          class="input flex-1 min-w-0 text-center"
+          class="absolute inset-0 opacity-0 pointer-events-none"
+          tabindex="-1"
+          aria-hidden="true"
           :value="date"
           :max="today"
           @change="onDateChange"
         />
-
-        <button
-          type="button"
-          class="icon-btn flex-shrink-0"
-          :disabled="!canGoForward"
-          aria-label="Next day"
-          @click="goTo(nextDate)"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
-
-        <button
-          v-if="!isToday"
-          type="button"
-          class="btn btn-secondary text-xs whitespace-nowrap"
-          @click="goTo(today)"
-        >
-          Today
-        </button>
       </div>
 
-      <p class="mt-2 text-center text-sm text-gray-500 dark:text-gray-400">{{ relativeLabel }}</p>
+      <button
+        type="button"
+        class="icon-btn flex-shrink-0"
+        :disabled="!canGoForward"
+        aria-label="Next day"
+        @click="goTo(nextDate)"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-5 w-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <div v-if="!isToday" class="flex justify-center -mt-2">
+      <button type="button" class="chip focus-ring" @click="goTo(today)">Back to today →</button>
     </div>
 
     <!-- Load failure -->
@@ -110,7 +116,7 @@
 </template>
 
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DaySummary from '../components/DaySummary.vue'
 import EntriesList from '../components/EntriesList.vue'
@@ -119,7 +125,7 @@ import { useDay } from '../composables/useDay'
 import { useLocalToday } from '../composables/useLocalToday'
 import { useProfile } from '../composables/useProfile'
 import { useToast } from '../composables/useToast'
-import { addDays, isFuture, isValidISODate, relativeDayLabel } from '../lib/date'
+import { addDays, formatFullDay, isFuture, isValidISODate, relativeDayLabel } from '../lib/date'
 
 const route = useRoute()
 const router = useRouter()
@@ -134,6 +140,25 @@ const canGoForward = computed(
   () => Boolean(nextDate.value) && !isFuture(nextDate.value, today.value),
 )
 const relativeLabel = computed(() => relativeDayLabel(date.value, today.value))
+// "Today" / "Yesterday" get the full date underneath; older days already show it.
+const subLabel = computed(() =>
+  relativeLabel.value === 'Today' || relativeLabel.value === 'Yesterday'
+    ? formatFullDay(date.value, today.value)
+    : 'Tap to pick a date',
+)
+
+const dateInput = ref(null)
+
+function openDatePicker() {
+  const input = dateInput.value
+  if (!input) return
+  try {
+    input.showPicker()
+  } catch {
+    // Older browsers: focusing the field is the best we can do.
+    input.focus()
+  }
+}
 
 const { dailyGoal: defaultGoal } = useProfile()
 
