@@ -85,7 +85,6 @@ vi.mock('./useAuth', () => {
       isAuthenticated: { value: true },
       ready: Promise.resolve(),
       signIn: async () => {},
-      signUp: async () => {},
       signOut: async () => {},
     }),
     registerUserCacheReset: (reset) => resetters.add(reset),

@@ -4,7 +4,7 @@ A personal calorie tracking web app built with Vue 3, Tailwind CSS, and Supabase
 
 ## Features
 
-- **Email/password auth** — multi-user ready, personal data per account
+- **Email/password auth** — single account, sign-ups disabled
 - **Personal food database** — custom icons, fixed calories or calories/gram, search, archive instead of delete
 - **Daily tracking** — pick foods, set quantity or weight, see progress against your goal
 - **Edit any day** — navigate to any past day and add, edit, move, or delete its entries
@@ -58,12 +58,18 @@ idempotent, so the old client keeps working in the meantime.
 The bucket stays public so `getPublicUrl()` works; the migrations scope upload,
 overwrite, and delete to each user's own `user_<uid>/` folder.
 
-### 5. Enable email auth
+### 5. Lock down auth (single user)
 
-**Authentication → Providers → Email**. For a personal project, disable
-confirmation under **Authentication → Email** (uncheck "Confirm email"). If you
-leave it enabled, sign-up now correctly tells the user to confirm rather than
-claiming they are signed in.
+There is no sign-up page. Create your account in **Authentication → Users →
+Add user**, then turn off **Allow new users to sign up** under
+**Authentication → Sign In / Providers**. The anon key ships in the public
+bundle, so with sign-ups left on anyone could create an account against your
+project (and upload images to the public `food-icons` bucket).
+
+Also set the `food-icons` bucket's **file size limit** to 2 MB and its
+**allowed MIME types** to `image/png, image/jpeg, image/webp, image/gif,
+image/avif`: the client checks these too, but only the bucket settings are
+enforced.
 
 ## Data model
 
@@ -106,7 +112,7 @@ day only.
 │   │   ├── calories.js            ← calorie math, day-status rules
 │   │   └── errors.js              ← Supabase error normalisation
 │   ├── composables/
-│   │   ├── useAuth.js             ← session restore, sign in/up/out
+│   │   ├── useAuth.js             ← session restore, sign in/out
 │   │   ├── useProfile.js          ← cached profile + default goal
 │   │   ├── useFoods.js            ← cached food database + CRUD
 │   │   ├── useDay.js              ← per-day state + mutations (the core)
@@ -119,7 +125,7 @@ day only.
 │   │   ├── DayView.vue            ← /day/:date — summary, picker, entries
 │   │   ├── Foods.vue              ← food database (search, archive)
 │   │   ├── History.vue            ← ranges + stats, links into DayView
-│   │   ├── Login.vue / Register.vue
+│   │   ├── Login.vue
 │   └── components/
 │       ├── AppHeader.vue  AppModal.vue  ToastHost.vue  ConfirmHost.vue
 │       ├── DaySummary.vue EntriesList.vue  EntryRow.vue
@@ -195,9 +201,12 @@ or `function_search_path_mutable` findings.
 
 ## Deployment
 
-`npm run build` emits static files to `dist/` — deploy to GitHub Pages, Netlify,
-Vercel, or any static host. Set `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_ANON_KEY` in the host's build environment.
+`npm run build` emits static files to `dist/`. Upload that folder to any static
+host (GitHub Pages, Netlify, Cloudflare Pages, Vercel). The app uses hash URLs
+(`/#/day/2026-12-02`) and relative asset paths, so it needs no rewrite rules and
+works from a sub-path. If the host builds for you, set `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` in its build environment; never put the
+`service_role` key there.
 
 ## Not built (yet)
 

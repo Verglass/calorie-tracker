@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 import { useToast } from '../composables/useToast'
 import { isFuture, isValidISODate, todayISO } from '../lib/date'
@@ -7,11 +7,9 @@ const DayView = () => import('../views/DayView.vue')
 const Foods = () => import('../views/Foods.vue')
 const History = () => import('../views/History.vue')
 const Login = () => import('../views/Login.vue')
-const Register = () => import('../views/Register.vue')
 
 const routes = [
   { path: '/login', name: 'Login', component: Login, meta: { guest: true } },
-  { path: '/register', name: 'Register', component: Register, meta: { guest: true } },
   {
     path: '/',
     name: 'Today',
@@ -43,7 +41,8 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  // Hash URLs (/#/day/...) work on any static host without SPA rewrite rules.
+  history: createWebHashHistory(),
   routes,
   scrollBehavior: () => ({ top: 0 }),
 })

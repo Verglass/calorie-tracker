@@ -39,34 +39,17 @@
         >
           {{ error }}
         </p>
-        <p
-          v-if="notice"
-          class="text-sm text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg px-3 py-2"
-          role="status"
-        >
-          {{ notice }}
-        </p>
 
         <button type="submit" class="btn btn-primary w-full text-base py-2.5" :disabled="loading">
           {{ loading ? 'Signing in…' : 'Sign in' }}
         </button>
       </form>
-
-      <p class="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
-        Don't have an account?
-        <router-link
-          to="/register"
-          class="text-emerald-600 dark:text-emerald-400 font-medium hover:underline"
-        >
-          Sign up
-        </router-link>
-      </p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../composables/useAuth'
 
@@ -77,14 +60,7 @@ const { signIn } = useAuth()
 const email = ref('')
 const password = ref('')
 const error = ref('')
-const notice = ref('')
 const loading = ref(false)
-
-onMounted(() => {
-  if (route.query.confirmed === '1') {
-    notice.value = 'Email confirmed. You can sign in now.'
-  }
-})
 
 /** Only allow same-origin relative paths, never an absolute URL. */
 function safeRedirect() {
@@ -96,7 +72,6 @@ function safeRedirect() {
 
 async function handleSignIn() {
   error.value = ''
-  notice.value = ''
   loading.value = true
   try {
     await signIn(email.value, password.value)

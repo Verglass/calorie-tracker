@@ -60,23 +60,6 @@ async function signIn(email, password) {
   return data
 }
 
-/**
- * Create an account.
- *
- * When email confirmation is enabled Supabase returns a user but no session.
- * In that case the caller must NOT treat the user as signed in — it has to ask
- * them to confirm via email first.
- *
- * @returns {Promise<{ needsEmailConfirmation: boolean }>}
- */
-async function signUp(email, password) {
-  const { data, error } = await supabase.auth.signUp({ email, password })
-  if (error) throw error
-  if (!data.session) return { needsEmailConfirmation: true }
-  applySession(data.session)
-  return { needsEmailConfirmation: false }
-}
-
 async function signOut() {
   const { error } = await supabase.auth.signOut()
   // Supabase clears the local session even when the network call fails, so
@@ -111,7 +94,6 @@ export function useAuth() {
     isAuthenticated: readonly(isAuthenticated),
     ready,
     signIn,
-    signUp,
     signOut,
   }
 }
