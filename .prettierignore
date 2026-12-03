@@ -1,0 +1,8 @@
+dist/
+node_modules/
+coverage/
+.npm-cache/
+package-lock.json
+supabase-schema.sql
+supabase/migrations/
+public/favicon.svg
