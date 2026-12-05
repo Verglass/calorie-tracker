@@ -206,6 +206,7 @@ import FoodIcon from './FoodIcon.vue'
 import { useFoods } from '../composables/useFoods'
 import { entryCalories, foodCalorieLabel } from '../lib/calories'
 import { errorMessage } from '../lib/errors'
+import { matchesSearch } from '../lib/search'
 
 const props = defineProps({
   /** Async command that persists the entry on this day. */
@@ -239,10 +240,7 @@ const selectedFood = computed(
 const isFixed = computed(() => selectedFood.value?.calories != null)
 
 const matches = computed(() => {
-  const needle = query.value.trim().toLowerCase()
-  const list = needle
-    ? foods.value.filter((food) => food.name.toLowerCase().includes(needle))
-    : foods.value
+  const list = foods.value.filter((food) => matchesSearch(food.name, query.value))
   return list.slice(0, MAX_RESULTS)
 })
 

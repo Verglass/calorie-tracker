@@ -101,6 +101,7 @@ import { useConfirm } from '../composables/useConfirm'
 import { useToast } from '../composables/useToast'
 import { deleteFoodIcon, resolveIconPath, uploadFoodIcon } from '../supabase/client'
 import { errorMessage, isForeignKeyViolation } from '../lib/errors'
+import { matchesSearch } from '../lib/search'
 
 const { user } = useAuth()
 const toast = useToast()
@@ -139,12 +140,8 @@ watch(search, (value) => {
 onBeforeUnmount(() => clearTimeout(searchTimer))
 
 const visibleFoods = computed(() => {
-  const needle = debouncedSearch.value.trim().toLowerCase()
   const combined = showArchived.value ? [...foods.value, ...archivedFoods.value] : [...foods.value]
-
-  const matched = needle
-    ? combined.filter((food) => food.name.toLowerCase().includes(needle))
-    : combined
+  const matched = combined.filter((food) => matchesSearch(food.name, debouncedSearch.value))
 
   return matched.sort((left, right) => {
     if (sort.value === 'recent') {
